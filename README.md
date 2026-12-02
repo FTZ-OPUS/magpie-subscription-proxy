@@ -2,14 +2,31 @@
 
 把「只能在自己客户端里用的 AI 订阅套餐」变成「任何工具都能调的 API」。
 
-这是 2026-12-01 一次真实实施的全过程：从踩坑（两次失败）到跑通（Docker + 插件），
-包含所有报错、根因和解法。
+两个真实实施案例，包含所有报错、根因和解法：
+
+| 案例 | 难度 | 结果 |
+|---|---|---|
+| [MiniMax Code](./references/case-study.md) | 难（两次失败才跑通） | 6 个模型，含视频 Hailuo |
+| [智谱 AutoClaw](./references/autoclaw-zhipu.md) | **易（8 分钟，零重试）** | **GLM-5.4 + 每天白送 500 积分** |
 
 ## 一句话结论
 
 > **用 magpie 的 Docker 版 + provider 插件走 OAuth。**
 > 抓 token 直连官方端点会被服务端挡（`direct_route_not_configured`），
 > 装二进制版也不认订阅登录态（只支持 API key 型）。
+
+## 最值得先看的一个：AutoClaw
+
+如果你只是想知道「现在哪个最划算」，答案是[智谱 AutoClaw](./references/autoclaw-zhipu.md)：
+
+```
+模型      zai_glm-5.4 —— 1M 上下文 / 307K 输出 / 原生识图 / 工具调用
+速度      文字 2.4s、识图 3.5s（比 Kimi-K3.1-Pro 快一倍多）
+额度      每天签到 +500 积分，纯积分制无上限；日常问答走免费额度，不怎么扣
+成本      插件 244 KB，未登录不加载；内存增量 ≈ 0
+风险      低 —— 直连官方云 API，不是模拟客户端
+登录      手机验证码，一条短信搞定（免浏览器）
+```
 
 ## 快速开始
 
@@ -53,7 +70,8 @@ curl -X POST http://127.0.0.1:3425/v1/chat/completions \
 | 文件 | 说明 |
 |---|---|
 | [`SKILL.md`](./SKILL.md) | 方法论：适用场景、六步流程、坑位清单、交付验证清单 |
-| [`references/case-study.md`](./references/case-study.md) | 完整实战复盘：两次失败 → 转折点 → 跑通，附全部报错对照 |
+| [`references/case-study.md`](./references/case-study.md) | 案例一：MiniMax Code 完整复盘——两次失败 → 转折点 → 跑通，附全部报错对照 |
+| [`references/autoclaw-zhipu.md`](./references/autoclaw-zhipu.md) | 案例二：智谱 AutoClaw（GLM-5.4）——签到薅额度、headless 短信登录、cron 自动签到、接入下游两种形态 |
 
 ## 这次踩的核心坑（完整版见 SKILL.md）
 
@@ -71,6 +89,22 @@ curl -X POST http://127.0.0.1:3425/v1/chat/completions \
 不限于 MiniMax。任何「靠 OAuth 登录、只给自家客户端用」的订阅制服务，
 只要 magpie 社区有对应插件（命名规律 `@magpie-community/opencode-<name>-auth`），
 流程完全一样。
+
+**已实测可跑的（2026-12）**：
+
+| 供应商 | provider id | 登录方式 | 备注 |
+|---|---|---|---|
+| MiniMax Code | `minimax-code` | 设备码 OAuth | 见案例一 |
+| **智谱 AutoClaw** | `autoclaw` / `autoclaw-cn` | Google/z.ai OAuth / 手机短信 | **见案例二，最推荐** |
+| Qoder（国际） | `qoder` | 设备码 | 17 模型，但与国内站账号独立 |
+| Qoder（国内） | `qoder-cn` | 设备码 | 13 模型，含 Qwen4-Max / Kimi-K3.1-Pro |
+| 讯飞 Loomy | `loomy` | 手机短信 / 粘 token | 每天 5000 积分，但识图不稳 |
+| Trae | `trae-cn` / `trae-global` | **OAuth 回调** | headless 下登录会卡，只能走 WebUI |
+
+**明确不推荐的两类**：
+
+- **模拟桌面客户端**（如豆包工作）：只支持 macOS/Windows，Linux 服务器跑不了，且违反 ToS
+- **订阅与客户端绑死**（如 Muse 个人智能体 vs Muse Code）：OAuth client 对不上，白折腾
 
 ## 参考
 
